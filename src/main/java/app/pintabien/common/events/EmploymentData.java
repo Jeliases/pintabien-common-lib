@@ -22,8 +22,9 @@ import java.util.List;
  * @param employersCount            empleadores distintos en el historial disponible
  * @param historyFrom               primer periodo del historial disponible (yyyy-MM); la fuente trae el ano en curso
  * @param history                   un registro por periodo, del mas antiguo al mas reciente
- * @param monthlySalary             (v1.4) suma de los sueldos exactos de los empleos del ultimo periodo; null si la fuente no
- *                                  trae el monto de alguno (entonces solo hay rango)
+ * @param monthlySalary             (v1.4) sueldo mensual tipico: por cada empleo del ultimo periodo, la mediana de sus sueldos
+ *                                  exactos en los ultimos 6 periodos (asi una gratificacion o un bono no lo inflan), sumada;
+ *                                  null si la fuente no trae el monto de alguno (entonces solo hay rango)
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record EmploymentData(
@@ -81,7 +82,13 @@ public record EmploymentData(
      * @param employers empleadores que lo reportan en el periodo
      * @param incomeMin suma de limites inferiores del periodo
      * @param mainEmployerRuc RUC del empleador de mayor sueldo del periodo
+     * @param salary    (v1.5) suma de los sueldos exactos del periodo; null si ningun empleo del periodo trae el monto
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Period(String period, int employers, BigDecimal incomeMin, String mainEmployerRuc) {}
+    public record Period(String period, int employers, BigDecimal incomeMin, String mainEmployerRuc, BigDecimal salary) {
+        /** Firma v1.4 (sin sueldo del periodo). */
+        public Period(String period, int employers, BigDecimal incomeMin, String mainEmployerRuc) {
+            this(period, employers, incomeMin, mainEmployerRuc, null);
+        }
+    }
 }
