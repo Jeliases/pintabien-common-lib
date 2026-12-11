@@ -45,7 +45,7 @@ Los consumidores **deben ser idempotentes** (descartar `eventId` repetidos).
 <dependency>
   <groupId>app.pintabien</groupId>
   <artifactId>pintabien-common-lib</artifactId>
-  <version>1.4.0</version>
+  <version>1.5.0</version>
 </dependency>
 ```
 
@@ -65,6 +65,7 @@ Los consumidores **deben ser idempotentes** (descartar `eventId` repetidos).
 - `1.0.0` — versión inicial: 4 eventos, DTOs de proveedores, utilidades.
 - `1.1.0` — `SbsData` con detalle RCC (entidades, historial mensual, castigos, % Normal, peor calificación 12m); `ProviderResult.mode` (`real`/`mock`/`off`) y `notContracted()`; `EvaluationContext.declaredMonthlyIncome`. Todo aditivo: los constructores v1.0 se conservan.
 - `1.2.0` — Pintabien evalúa crédito en general: `Purpose` suma productos (`PRESTAMO_PERSONAL`, `CONSUMO`, `VEHICULAR`, `HIPOTECARIO`, `TARJETA`, `NEGOCIO`, `OTRO`; `COMPRA` = hipotecario), enum `BusinessType` (giro del tenant) y `EvaluationContext.requestedAmount`, `termMonths`, `businessType`. `EventJson` lee enums desconocidos como su valor por defecto (`OTRO`): los consumidores deben activar `READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE`. Todo aditivo.
+- `1.5.0` — `EmploymentData.Period.salary`: sueldo exacto de cada periodo del historial (para mostrar la evolucion del sueldo). `monthlySalary` pasa a ser el sueldo tipico (mediana de los ultimos 6 periodos). Aditivo: se conserva el constructor de 1.4.
 - `1.4.0` — `EmploymentData.monthlySalary` y `EmploymentData.Job.salary`: sueldo mensual exacto de la planilla cuando la fuente lo trae (null si solo hay rango). Aditivo: se conservan los constructores de 1.3.
 - `1.3.0` — Nueva fuente `Provider.EMPLOYMENT` con `EmploymentData` (empleo formal e ingresos en planilla: empleador, rango de sueldo, nivel de ingreso, meses con el empleador actual, historial por periodo) y `SourcesCollectedEvent.employment`; `SbsData.creditLineTotal` / `creditLineUsed` (líneas de crédito otorgadas y usadas) con `creditLineUsagePercent()`. Todo aditivo: se conservan los constructores y `create(...)` de 1.2. Los consumidores de `sources.collected` deben actualizarse antes que el productor (el enum `Provider` suma un valor).
 - Cambios **MINOR**: agregar campos opcionales / nuevos enums (los consumidores ignoran lo desconocido).
