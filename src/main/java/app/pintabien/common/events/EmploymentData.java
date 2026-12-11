@@ -22,6 +22,8 @@ import java.util.List;
  * @param employersCount            empleadores distintos en el historial disponible
  * @param historyFrom               primer periodo del historial disponible (yyyy-MM); la fuente trae el ano en curso
  * @param history                   un registro por periodo, del mas antiguo al mas reciente
+ * @param monthlySalary             (v1.4) suma de los sueldos exactos de los empleos del ultimo periodo; null si la fuente no
+ *                                  trae el monto de alguno (entonces solo hay rango)
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record EmploymentData(
@@ -35,8 +37,17 @@ public record EmploymentData(
         int monthsReported,
         int employersCount,
         String historyFrom,
-        List<Period> history
+        List<Period> history,
+        BigDecimal monthlySalary
 ) {
+    /** Firma v1.3 (sin sueldo exacto). */
+    public EmploymentData(String lastPeriod, List<Job> jobs, BigDecimal monthlyIncomeMin, BigDecimal monthlyIncomeMax,
+                          String salaryRange, String incomeLevel, int monthsWithCurrentEmployer, int monthsReported,
+                          int employersCount, String historyFrom, List<Period> history) {
+        this(lastPeriod, jobs, monthlyIncomeMin, monthlyIncomeMax, salaryRange, incomeLevel, monthsWithCurrentEmployer,
+                monthsReported, employersCount, historyFrom, history, null);
+    }
+
     /** true si tiene al menos un empleo en el ultimo periodo reportado. */
     public boolean employed() {
         return jobs != null && !jobs.isEmpty();
@@ -51,10 +62,17 @@ public record EmploymentData(
      * @param incomeLevel  nivel de ingreso tal cual lo reporta la fuente
      * @param incomeMin    limite inferior del rango (null si no se pudo leer)
      * @param incomeMax    limite superior del rango (null si es abierto o no se pudo leer)
+     * @param salary       (v1.4) sueldo mensual exacto reportado en planilla; null si la fuente solo da el rango
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Job(String employerRuc, String employerName, String salaryRange, String incomeLevel, BigDecimal incomeMin,
-                      BigDecimal incomeMax) {}
+                      BigDecimal incomeMax, BigDecimal salary) {
+        /** Firma v1.3 (sin sueldo exacto). */
+        public Job(String employerRuc, String employerName, String salaryRange, String incomeLevel, BigDecimal incomeMin,
+                   BigDecimal incomeMax) {
+            this(employerRuc, employerName, salaryRange, incomeLevel, incomeMin, incomeMax, null);
+        }
+    }
 
     /**
      * Resumen de un periodo.
