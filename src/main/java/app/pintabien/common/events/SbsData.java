@@ -27,6 +27,8 @@ import java.util.List;
  * @param firstReportDate   primer periodo con informacion (antiguedad crediticia) (v1.1)
  * @param entities          entidades vistas en el historial con su estado        (v1.1)
  * @param history           historial mensual, del mas antiguo al mas reciente     (v1.1)
+ * @param creditLineTotal   lineas de credito otorgadas (tarjetas, lineas revolventes) en el ultimo periodo (v1.3; null = no informado)
+ * @param creditLineUsed    parte utilizada de esas lineas en el ultimo periodo                               (v1.3; null = no informado)
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record SbsData(
@@ -44,11 +46,30 @@ public record SbsData(
         Integer monthsReported,
         LocalDate firstReportDate,
         List<Entity> entities,
-        List<Month> history
+        List<Month> history,
+        BigDecimal creditLineTotal,
+        BigDecimal creditLineUsed
 ) {
+    /** Constructor del contrato v1.1 (sin lineas de credito). */
+    public SbsData(SbsRating rating, int cppDays, BigDecimal totalDebt, BigDecimal overdueDebt, int entitiesCount, LocalDate reportDate,
+                   BigDecimal writtenOffDebt, BigDecimal contingentDebt, BigDecimal normalPercent, SbsRating worstRating12m,
+                   Integer monthsWithIssues12m, Integer monthsReported, LocalDate firstReportDate, List<Entity> entities,
+                   List<Month> history) {
+        this(rating, cppDays, totalDebt, overdueDebt, entitiesCount, reportDate, writtenOffDebt, contingentDebt, normalPercent,
+                worstRating12m, monthsWithIssues12m, monthsReported, firstReportDate, entities, history, null, null);
+    }
+
     /** Constructor del contrato v1.0 (sin detalle). */
     public SbsData(SbsRating rating, int cppDays, BigDecimal totalDebt, BigDecimal overdueDebt, int entitiesCount, LocalDate reportDate) {
-        this(rating, cppDays, totalDebt, overdueDebt, entitiesCount, reportDate, null, null, null, null, null, null, null, null, null);
+        this(rating, cppDays, totalDebt, overdueDebt, entitiesCount, reportDate, null, null, null, null, null, null, null, null, null, null, null);
+    }
+
+    /** % utilizado de las lineas de credito (0-100), o null si no hay lineas informadas. */
+    public BigDecimal creditLineUsagePercent() {
+        if (creditLineTotal == null || creditLineUsed == null || creditLineTotal.signum() <= 0) {
+            return null;
+        }
+        return creditLineUsed.multiply(BigDecimal.valueOf(100)).divide(creditLineTotal, 1, java.math.RoundingMode.HALF_UP);
     }
 
     /** true si el RCC trae al menos un periodo con informacion (persona bancarizada). */
