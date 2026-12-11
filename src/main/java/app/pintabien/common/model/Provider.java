@@ -5,7 +5,9 @@ public enum Provider {
     RENIEC,
     SBS,
     INFOCORP,
-    ASSETS;
+    ASSETS,
+    /** Empleo formal e ingresos en planilla (v1.3). No critica: sin ella la evaluacion sigue completa. */
+    EMPLOYMENT;
 
     /** SBS e Infocorp son fuentes criticas: sin ellas la evaluacion queda INCOMPLETA. */
     public boolean critical() {

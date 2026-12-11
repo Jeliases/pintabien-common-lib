@@ -93,6 +93,40 @@ class EventContractsTest {
     }
 
     @Test
+    void v13EmploymentAndCreditLinesRoundTrip() throws Exception {
+        var job = new EmploymentData.Job("20100000001", "EMPRESA SAC", "S/ 2,500 - 3,500", "MEDIO", new BigDecimal("2500"),
+                new BigDecimal("3500"));
+        var employment = ProviderResult.ok(Provider.EMPLOYMENT, new EmploymentData("2026-10", List.of(job), new BigDecimal("2500"),
+                new BigDecimal("3500"), "S/ 2,500 - 3,500", "MEDIO", 10, 10, 1, "2026-01",
+                List.of(new EmploymentData.Period("2026-10", 1, new BigDecimal("2500"), "20100000001"))), 80, false);
+        var sbsData = new SbsData(SbsRating.NORMAL, 0, new BigDecimal("1000"), BigDecimal.ZERO, 1, LocalDate.of(2026, 10, 1),
+                BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("100"), SbsRating.NORMAL, 0, 10, LocalDate.of(2026, 1, 1), List.of(),
+                List.of(), new BigDecimal("5000"), new BigDecimal("4600"));
+        var event = SourcesCollectedEvent.create("corr-13", tenant, candidate, DocumentType.DNI, "44****51", Purpose.CONSUMO,
+                EvaluationContext.defaults(), ProviderResult.noData(Provider.RENIEC, 1), ProviderResult.ok(Provider.SBS, sbsData, 5, false),
+                ProviderResult.notContracted(Provider.INFOCORP), ProviderResult.noData(Provider.ASSETS, 1), employment);
+
+        var back = mapper.readValue(mapper.writeValueAsString(event), SourcesCollectedEvent.class);
+
+        assertThat(back).isEqualTo(event);
+        assertThat(back.employment().data().employed()).isTrue();
+        assertThat(back.sbs().data().creditLineUsagePercent()).isEqualByComparingTo("92.0");
+    }
+
+    @Test
+    void v12SourcesCollectedWithoutEmploymentIsReadable() throws Exception {
+        var event = SourcesCollectedEvent.create("corr-12b", tenant, candidate, DocumentType.DNI, "44****51", Purpose.ALQUILER,
+                EvaluationContext.defaults(), null, null, null, null);
+        String json = mapper.writeValueAsString(event).replace(",\"employment\":null", "");
+
+        var back = mapper.readValue(json, SourcesCollectedEvent.class);
+
+        assertThat(back.employment()).isNull();
+        assertThat(new SbsData(SbsRating.NORMAL, 0, BigDecimal.ONE, BigDecimal.ZERO, 1, LocalDate.of(2026, 1, 1))
+                .creditLineUsagePercent()).isNull();
+    }
+
+    @Test
     void evaluationCompletedRoundTrip() throws Exception {
         var fired = new FiredRule("rojo-mora", "Mora o clasificacion negativa", "ROJO", 1, "Deuda impaga", Map.of("infocorpDelinquent", true));
         var event = EvaluationCompletedEvent.create("corr-3", tenant, candidate, UUID.randomUUID(), TrafficLight.ROJO, 12,
